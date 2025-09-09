@@ -39,41 +39,66 @@ function HTMLScraper() {
     tempDiv.innerHTML = html;
 
     const questions = [];
-    const questionElements = tempDiv.querySelectorAll('.question, div, section');
+    // Look for question containers - prioritize .question class, then look for divs with Q: content
+    const questionElements = tempDiv.querySelectorAll('.question');
+    console.log('Found .question elements:', questionElements.length);
+    
+    // If no .question elements found, look for divs that contain Q: text
+    if (questionElements.length === 0) {
+      const allDivs = tempDiv.querySelectorAll('div');
+      console.log('Looking through all divs:', allDivs.length);
+      for (const div of allDivs) {
+        if (div.textContent.toLowerCase().includes('q:')) {
+          questionElements.push(div);
+          console.log('Found div with Q:', div.textContent.substring(0, 100));
+        }
+      }
+    }
 
     for (const element of questionElements) {
       try {
-        // Extract question text
-        const questionText = element.querySelector('p, h1, h2, h3, h4, h5, h6')?.textContent?.trim();
-        if (!questionText || !questionText.toLowerCase().includes('q:')) continue;
+        console.log('Processing element:', element.textContent.substring(0, 200));
+        
+        // Extract question text - look for Q: in any text content
+        const allText = element.textContent;
+        const questionMatch = /Q:\s*(.+?)(?=\n|$|A\)|B\)|C\)|D\)|Answer:)/is.exec(allText);
+        if (!questionMatch) {
+          console.log('No question match found in:', allText.substring(0, 100));
+          continue;
+        }
 
-        // Clean question text
-        const cleanQuestion = questionText.replace(/^(Q:\s*|Question:\s*)/i, '').trim();
+        const cleanQuestion = questionMatch[1].trim();
+        console.log('Found question:', cleanQuestion);
 
         // Extract choices from lists
         const listItems = element.querySelectorAll('ul li, ol li');
+        console.log('Found list items:', listItems.length);
         const choices = Array.from(listItems).map(li => {
           const text = li.textContent.trim();
           // Remove A), B), C), D) prefixes and numbers
           return text.replace(/^[A-D]\)\s*/, '').replace(/^\d+\.?\s*/, '').trim();
         }).filter(choice => choice.length > 0);
 
-        if (choices.length < 2) continue;
+        console.log('Processed choices:', choices);
+        if (choices.length < 2) {
+          console.log('Not enough choices, skipping');
+          continue;
+        }
 
-        // Extract correct answer
-        const answerElement = element.querySelector('p, div');
-        const answerText = answerElement?.textContent || '';
-        const answerMatch = /Answer:\s*([A-D1-4])/i.exec(answerText);
-        if (!answerMatch) continue;
+        // Extract correct answer - look for Answer: in the text
+        const answerMatch = /Answer:\s*([A-D1-4])/i.exec(allText);
+        if (!answerMatch) {
+          console.log('No answer match found in:', allText);
+          continue;
+        }
 
         const correctAnswer = answerMatch[1].toUpperCase();
+        console.log('Found correct answer:', correctAnswer);
 
-        // Extract tags
-        const tagsElement = element.querySelector('p, div');
-        const tagsText = tagsElement?.textContent || '';
-        const tagsMatch = /Tags?:\s*(.+?)(?:\n|$)/i.exec(tagsText);
+        // Extract tags - look for Tags: in the text
+        const tagsMatch = /Tags?:\s*(.+?)(?:\n|$)/i.exec(allText);
         const tags = tagsMatch ? 
-          tagsMatch[1].split(/[,;]\s*/).map(s => s.trim()).filter(s => s) : [];
+          tagsMatch[1].split(/[,;]\s*/).map(s => s.trim()).filter(s => s) : ['html-import'];
 
         // Convert to standard format
         const labels = ["A", "B", "C", "D"];
@@ -83,6 +108,7 @@ function HTMLScraper() {
           isCorrect: labels[index] === correctAnswer || String(index + 1) === correctAnswer
         }));
 
+        console.log('Created question object:', { question: cleanQuestion, choices: choiceObjects, tags });
         questions.push({
           question: cleanQuestion,
           choices: choiceObjects,
@@ -100,7 +126,9 @@ function HTMLScraper() {
     if (!htmlInput.trim()) return;
 
     try {
+      console.log('Parsing HTML:', htmlInput);
       const questions = parseHTML(htmlInput);
+      console.log('Parsed questions:', questions);
       setParsedQuestions(questions);
       setShowPreview(true);
     } catch (err) {

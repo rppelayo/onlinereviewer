@@ -114,12 +114,15 @@ export function QuestionProvider({ children }) {
     formData.append('image', file);
     
     try {
+      console.log('Uploading file for OCR:', file.name, file.type, file.size);
       const response = await axios.post('/api/ocr', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       return response.data;
     } catch (error) {
-      dispatch({ type: 'SET_ERROR', payload: error.message });
+      console.error('OCR error:', error);
+      const errorMessage = error.response?.data?.details || error.response?.data?.error || error.message;
+      dispatch({ type: 'SET_ERROR', payload: errorMessage });
       throw error;
     }
   };

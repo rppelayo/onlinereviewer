@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Test Image for OCR</title>
+</head>
+<body>
+    <h1>OCR Test Image Generator</h1>
+    <canvas id="canvas" width="400" height="200" style="border: 1px solid #000;"></canvas>
+    <br><br>
+    <button onclick="downloadImage()">Download Test Image</button>
+    
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set white background
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 400, 200);
+        
+        // Set black text
+        ctx.fillStyle = 'black';
+        ctx.font = '20px Arial';
+        ctx.textAlign = 'center';
+        
+        // Draw test text
+        ctx.fillText('Q: What is Ohm\'s Law?', 200, 50);
+        ctx.fillText('A) V = IR', 200, 80);
+        ctx.fillText('B) P = IV', 200, 110);
+        ctx.fillText('C) I = V/R', 200, 140);
+        ctx.fillText('D) R = VI', 200, 170);
+        ctx.fillText('Answer: A', 200, 200);
+        
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = 'test-question.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    </script>
+</body>
+</html>
